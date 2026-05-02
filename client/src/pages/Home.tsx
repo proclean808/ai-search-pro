@@ -1,377 +1,348 @@
+import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Slider } from "@/components/ui/slider";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { Loader2, Search, Zap, TrendingUp, AlertCircle, CheckCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { useState } from "react";
-import { Eye, Zap, Palette, Settings, Activity, BarChart3, Shield } from "lucide-react";
-import { getLoginUrl } from "@/const";
+import { Streamdown } from "streamdown";
 
 export default function Home() {
   const { user, isAuthenticated } = useAuth();
-  const [brightness, setBrightness] = useState(50);
-  const [contrast, setContrast] = useState(0);
-  const [zoom, setZoom] = useState(100);
-  const [colorFilter, setColorFilter] = useState("none");
+  const [searchPrompt, setSearchPrompt] = useState("");
+  const [activeTab, setActiveTab] = useState("search");
+  const [selectedSearch, setSelectedSearch] = useState<string | null>(null);
 
-  // Query hooks
-  const visionQuery = trpc.vision.getDefaultProfile.useQuery(undefined, {
+  // tRPC queries
+  const executeSearch = trpc.search.executeSearch.useMutation();
+  const searchHistory = trpc.search.getHistory.useQuery(undefined, {
     enabled: isAuthenticated,
   });
-
-  const accessibilityQuery = trpc.accessibility.getSettings.useQuery(undefined, {
+  const signals = trpc.signals.getFeed.useQuery({ limit: 15 });
+  const searchMemory = trpc.memory.getSearchMemory.useQuery(undefined, {
     enabled: isAuthenticated,
   });
+  const opportunities = trpc.opportunities.mapOpportunities.useQuery({});
 
-  const metricsQuery = trpc.monitoring.getMetrics.useQuery();
-
-  // Mutation hooks
-  const adjustBrightnessMutation = trpc.vision.adjustBrightness.useMutation();
-  const adjustContrastMutation = trpc.vision.adjustContrast.useMutation();
-  const setZoomMutation = trpc.vision.setZoom.useMutation();
-  const applyColorFilterMutation = trpc.vision.applyColorFilter.useMutation();
-  const updateAccessibilityMutation = trpc.accessibility.updateSettings.useMutation();
-
-  const handleBrightnessChange = (value: number[]) => {
-    const newValue = value[0];
-    setBrightness(newValue);
-    adjustBrightnessMutation.mutate({ brightness: newValue });
+  const handleSearch = async () => {
+    if (!searchPrompt.trim()) return;
+    await executeSearch.mutateAsync({ prompt: searchPrompt });
   };
 
-  const handleContrastChange = (value: number[]) => {
-    const newValue = value[0];
-    setContrast(newValue);
-    adjustContrastMutation.mutate({ contrast: newValue });
-  };
-
-  const handleZoomChange = (value: number[]) => {
-    const newValue = value[0];
-    setZoom(newValue);
-    setZoomMutation.mutate({ zoom: newValue });
-  };
-
-  const handleColorFilterChange = (filter: string) => {
-    setColorFilter(filter);
-    applyColorFilterMutation.mutate({ colorFilter: filter });
-  };
-
-  const handleAccessibilityToggle = (setting: string, value: boolean) => {
-    const updates: Record<string, boolean> = {};
-    updates[setting] = value;
-    updateAccessibilityMutation.mutate(updates as any);
-  };
-
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center px-4">
-        <Card className="w-full max-w-md border-emerald-500/20 bg-slate-800/50 backdrop-blur">
-          <CardHeader className="text-center">
-            <div className="flex justify-center mb-4">
-              <Eye className="w-12 h-12 text-emerald-400" />
-            </div>
-            <CardTitle className="text-2xl text-emerald-400">Vision Enhancement Platform</CardTitle>
-            <CardDescription className="text-slate-300 mt-2">
-              Adaptive vision technology for enhanced clarity and accessibility
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button
-              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white"
-              onClick={() => {
-                window.location.href = getLoginUrl();
-              }}
-            >
-              Sign In to Continue
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  const currentResult = executeSearch.data;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      <div className="container mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-emerald-400 mb-2">Vision Enhancement Dashboard</h1>
-          <p className="text-slate-300">Personalized visual adjustments for optimal clarity and accessibility</p>
+      {/* Header */}
+      <header className="border-b border-emerald-500/20 bg-slate-900/50 backdrop-blur-sm sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-emerald-400 to-sapphire-500 flex items-center justify-center">
+              <Zap className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-emerald-400">Debate Intelligence</h1>
+              <p className="text-xs text-slate-400">Multi-model search & analysis</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            <a href="/integrations" className="text-sm text-slate-400 hover:text-emerald-400 transition">
+              API Integrations
+            </a>
+            {user && <span className="text-sm text-slate-400">{user.name}</span>}
+          </div>
         </div>
+      </header>
 
-        {/* Main Tabs */}
-        <Tabs defaultValue="adjustments" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 mb-8 bg-slate-800/50 border border-emerald-500/20">
-            <TabsTrigger value="adjustments" className="text-emerald-400">
-              <Zap className="w-4 h-4 mr-2" />
-              Adjustments
+      <main className="max-w-7xl mx-auto px-4 py-8">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-5 bg-slate-800/50 border border-emerald-500/20">
+            <TabsTrigger value="search" className="data-[state=active]:bg-emerald-500/20">
+              Search Console
             </TabsTrigger>
-            <TabsTrigger value="filters" className="text-emerald-400">
-              <Palette className="w-4 h-4 mr-2" />
-              Filters
+            <TabsTrigger value="debate" className="data-[state=active]:bg-emerald-500/20">
+              Debate Arena
             </TabsTrigger>
-            <TabsTrigger value="accessibility" className="text-emerald-400">
-              <Shield className="w-4 h-4 mr-2" />
-              Accessibility
+            <TabsTrigger value="signals" className="data-[state=active]:bg-emerald-500/20">
+              Signal Feed
             </TabsTrigger>
-            <TabsTrigger value="monitoring" className="text-emerald-400">
-              <BarChart3 className="w-4 h-4 mr-2" />
-              Monitoring
+            <TabsTrigger value="memory" className="data-[state=active]:bg-emerald-500/20">
+              Search Memory
+            </TabsTrigger>
+            <TabsTrigger value="opportunities" className="data-[state=active]:bg-emerald-500/20">
+              Opportunity Map
             </TabsTrigger>
           </TabsList>
 
-          {/* Adjustments Tab */}
-          <TabsContent value="adjustments" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Brightness Control */}
-              <Card className="border-emerald-500/20 bg-slate-800/50 backdrop-blur">
-                <CardHeader>
-                  <CardTitle className="text-emerald-400 flex items-center gap-2">
-                    <Zap className="w-5 h-5" />
-                    Brightness
-                  </CardTitle>
-                  <CardDescription>Adjust display brightness (0-100%)</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <Slider
-                    value={[brightness]}
-                    onValueChange={handleBrightnessChange}
-                    min={0}
-                    max={100}
-                    step={1}
-                    className="w-full"
+          {/* Search Console Tab */}
+          <TabsContent value="search" className="space-y-6 mt-6">
+            {/* Search Input */}
+            <Card className="bg-slate-800/50 border-emerald-500/20 p-6">
+              <div className="space-y-4">
+                <h2 className="text-lg font-semibold text-emerald-400">Search Inquiry</h2>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Enter your search prompt (e.g., 'AI startup opportunities in 2024')"
+                    value={searchPrompt}
+                    onChange={(e) => setSearchPrompt(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                    className="bg-slate-700/50 border-slate-600 text-white placeholder:text-slate-400"
                   />
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-300 font-semibold">{brightness}%</span>
-                    <Badge className="bg-emerald-600 text-white">Active</Badge>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Contrast Control */}
-              <Card className="border-emerald-500/20 bg-slate-800/50 backdrop-blur">
-                <CardHeader>
-                  <CardTitle className="text-emerald-400 flex items-center gap-2">
-                    <Eye className="w-5 h-5" />
-                    Contrast
-                  </CardTitle>
-                  <CardDescription>Adjust contrast levels (-50 to +100)</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <Slider
-                    value={[contrast]}
-                    onValueChange={handleContrastChange}
-                    min={-50}
-                    max={100}
-                    step={1}
-                    className="w-full"
-                  />
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-300 font-semibold">{contrast > 0 ? "+" : ""}{contrast}</span>
-                    <Badge className="bg-emerald-600 text-white">Active</Badge>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Zoom Control */}
-              <Card className="border-emerald-500/20 bg-slate-800/50 backdrop-blur">
-                <CardHeader>
-                  <CardTitle className="text-emerald-400 flex items-center gap-2">
-                    <Palette className="w-5 h-5" />
-                    Magnification
-                  </CardTitle>
-                  <CardDescription>Zoom level (1x to 10x)</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <Slider
-                    value={[zoom]}
-                    onValueChange={handleZoomChange}
-                    min={100}
-                    max={1000}
-                    step={50}
-                    className="w-full"
-                  />
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-300 font-semibold">{(zoom / 100).toFixed(1)}x</span>
-                    <Badge className="bg-emerald-600 text-white">Active</Badge>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Clarity Control */}
-              <Card className="border-emerald-500/20 bg-slate-800/50 backdrop-blur">
-                <CardHeader>
-                  <CardTitle className="text-emerald-400 flex items-center gap-2">
-                    <Settings className="w-5 h-5" />
-                    Clarity
-                  </CardTitle>
-                  <CardDescription>Image sharpness enhancement (0-100%)</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <Slider
-                    value={[50]}
-                    onValueChange={() => {}}
-                    min={0}
-                    max={100}
-                    step={1}
-                    className="w-full"
-                  />
-                  <div className="flex justify-between items-center">
-                    <span className="text-slate-300 font-semibold">50%</span>
-                    <Badge className="bg-emerald-600 text-white">Active</Badge>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-
-          {/* Filters Tab */}
-          <TabsContent value="filters" className="space-y-6">
-            <Card className="border-emerald-500/20 bg-slate-800/50 backdrop-blur">
-              <CardHeader>
-                <CardTitle className="text-emerald-400">Color Blindness Filters</CardTitle>
-                <CardDescription>Select appropriate filter for your vision needs</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {[
-                    { id: "none", label: "None", desc: "Normal vision" },
-                    { id: "deuteranopia", label: "Deuteranopia", desc: "Red-green" },
-                    { id: "protanopia", label: "Protanopia", desc: "Red-green" },
-                    { id: "tritanopia", label: "Tritanopia", desc: "Blue-yellow" },
-                  ].map((filter) => (
-                    <Button
-                      key={filter.id}
-                      variant={colorFilter === filter.id ? "default" : "outline"}
-                      className={`h-auto py-4 flex flex-col items-center gap-2 transition-all ${
-                        colorFilter === filter.id
-                          ? "bg-emerald-600 border-emerald-400 text-white shadow-lg shadow-emerald-500/50"
-                          : "border-emerald-500/20 text-slate-300 hover:border-emerald-500 hover:text-emerald-400"
-                      }`}
-                      onClick={() => handleColorFilterChange(filter.id)}
-                    >
-                      <span className="font-semibold">{filter.label}</span>
-                      <span className="text-xs opacity-75">{filter.desc}</span>
-                    </Button>
-                  ))}
+                  <Button
+                    onClick={handleSearch}
+                    disabled={executeSearch.isPending || !searchPrompt.trim()}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                  >
+                    {executeSearch.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Search className="w-4 h-4" />
+                    )}
+                  </Button>
                 </div>
-              </CardContent>
+              </div>
             </Card>
-          </TabsContent>
 
-          {/* Accessibility Tab */}
-          <TabsContent value="accessibility" className="space-y-6">
-            <Card className="border-emerald-500/20 bg-slate-800/50 backdrop-blur">
-              <CardHeader>
-                <CardTitle className="text-emerald-400">Accessibility Settings</CardTitle>
-                <CardDescription>Configure accessibility features for your needs</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {[
-                    { key: "highContrast", label: "High Contrast", desc: "Increase contrast for better visibility" },
-                    { key: "largeText", label: "Large Text", desc: "Increase text size throughout the interface" },
-                    { key: "voiceControl", label: "Voice Control", desc: "Control interface with voice commands" },
-                    { key: "screenReader", label: "Screen Reader", desc: "Enable screen reader compatibility" },
-                    { key: "keyboardNavigation", label: "Keyboard Navigation", desc: "Full keyboard navigation support" },
-                    { key: "reducedMotion", label: "Reduced Motion", desc: "Minimize animations and transitions" },
-                    { key: "textToSpeech", label: "Text to Speech", desc: "Read content aloud automatically" },
-                  ].map((setting) => (
-                    <div key={setting.key} className="flex items-center justify-between p-4 rounded-lg border border-emerald-500/20 bg-slate-700/30">
-                      <div>
-                        <Label className="text-emerald-400 font-semibold">{setting.label}</Label>
-                        <p className="text-xs text-slate-400 mt-1">{setting.desc}</p>
-                      </div>
-                      <Switch
-                        checked={accessibilityQuery.data?.[setting.key as keyof typeof accessibilityQuery.data] || false}
-                        onCheckedChange={(value) => handleAccessibilityToggle(setting.key, value)}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Monitoring Tab */}
-          <TabsContent value="monitoring" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* System Metrics */}
-              <Card className="border-emerald-500/20 bg-slate-800/50 backdrop-blur">
-                <CardHeader>
-                  <CardTitle className="text-emerald-400">System Performance</CardTitle>
-                  <CardDescription>Real-time system metrics</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-300">CPU Usage</span>
-                      <Badge className="bg-emerald-600">{metricsQuery.data?.cpuUsage?.toFixed(1) || 0}%</Badge>
-                    </div>
-                    <div className="w-full bg-slate-700 rounded-full h-2">
-                      <div
-                        className="bg-emerald-500 h-2 rounded-full transition-all"
-                        style={{ width: `${metricsQuery.data?.cpuUsage || 0}%` }}
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-300">Memory Usage</span>
-                      <Badge className="bg-emerald-600">{metricsQuery.data?.memoryUsage?.toFixed(1) || 0}%</Badge>
-                    </div>
-                    <div className="w-full bg-slate-700 rounded-full h-2">
-                      <div
-                        className="bg-emerald-500 h-2 rounded-full transition-all"
-                        style={{ width: `${metricsQuery.data?.memoryUsage || 0}%` }}
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-300">Disk Usage</span>
-                      <Badge className="bg-emerald-600">{metricsQuery.data?.diskUsage?.toFixed(1) || 0}%</Badge>
-                    </div>
-                    <div className="w-full bg-slate-700 rounded-full h-2">
-                      <div
-                        className="bg-emerald-500 h-2 rounded-full transition-all"
-                        style={{ width: `${metricsQuery.data?.diskUsage || 0}%` }}
-                      />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Service Health */}
-              <Card className="border-emerald-500/20 bg-slate-800/50 backdrop-blur">
-                <CardHeader>
-                  <CardTitle className="text-emerald-400">Service Health</CardTitle>
-                  <CardDescription>Status of platform services</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {[
-                    { name: "Vision Engine", status: "operational" },
-                    { name: "AR Overlays", status: "operational" },
-                    { name: "Clinical Tracking", status: "operational" },
-                    { name: "Data Sync", status: "operational" },
-                  ].map((service) => (
-                    <div key={service.name} className="flex items-center justify-between p-3 rounded-lg border border-emerald-500/20 bg-slate-700/30">
-                      <span className="text-slate-300">{service.name}</span>
-                      <Badge className="bg-emerald-600 text-white">
-                        <span className="w-2 h-2 bg-white rounded-full mr-2 inline-block" />
-                        {service.status}
+            {/* Results */}
+            {currentResult && (
+              <div className="space-y-6">
+                {/* Expanded Query */}
+                <Card className="bg-slate-800/50 border-emerald-500/20 p-6">
+                  <h3 className="text-lg font-semibold text-emerald-400 mb-4">Query Expansion</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-slate-400">Intent</p>
+                      <Badge className="bg-sapphire-500/20 text-sapphire-300 border-sapphire-500/50">
+                        {currentResult.expandedQuery.intent}
                       </Badge>
                     </div>
+                    <div>
+                      <p className="text-sm text-slate-400">Timeframe</p>
+                      <Badge className="bg-sapphire-500/20 text-sapphire-300 border-sapphire-500/50">
+                        {currentResult.expandedQuery.timeframe}
+                      </Badge>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-400">Scope</p>
+                      <Badge className="bg-sapphire-500/20 text-sapphire-300 border-sapphire-500/50">
+                        {currentResult.expandedQuery.scope}
+                      </Badge>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-400">Vectors</p>
+                      <p className="text-sm text-emerald-300">{currentResult.expandedQuery.vectors.length} search vectors</p>
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Source Routing */}
+                <Card className="bg-slate-800/50 border-emerald-500/20 p-6">
+                  <h3 className="text-lg font-semibold text-emerald-400 mb-4">Source Routing</h3>
+                  <div className="space-y-2">
+                    {currentResult.routingDecision.selectedSources.map((source) => (
+                      <div key={source.sourceName} className="flex items-center justify-between p-2 bg-slate-700/30 rounded">
+                        <span className="text-sm text-slate-300">{source.sourceName}</span>
+                        <span className="text-xs text-emerald-400 font-semibold">Priority: {source.priority}</span>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+
+                {/* Evidence Signals */}
+                <Card className="bg-slate-800/50 border-emerald-500/20 p-6">
+                  <h3 className="text-lg font-semibold text-emerald-400 mb-4">
+                    Top Evidence ({currentResult.evidence.length} signals)
+                  </h3>
+                  <div className="space-y-3 max-h-96 overflow-y-auto">
+                    {currentResult.evidence.slice(0, 10).map((signal) => (
+                      <div key={signal.signalId} className="p-3 bg-slate-700/30 rounded border border-slate-600/50 hover:border-emerald-500/50 transition">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex-1">
+                            <p className="text-sm font-medium text-emerald-300">{signal.title}</p>
+                            <p className="text-xs text-slate-400 mt-1">{signal.source}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-lg font-bold text-emerald-400">{signal.overallScore}</p>
+                            <p className="text-xs text-slate-400">confidence</p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              </div>
+            )}
+
+            {/* Search History */}
+            {!currentResult && searchHistory.data && (
+              <Card className="bg-slate-800/50 border-emerald-500/20 p-6">
+                <h3 className="text-lg font-semibold text-emerald-400 mb-4">Recent Searches</h3>
+                <div className="space-y-2">
+                  {searchHistory.data.map((search) => (
+                    <button
+                      key={search.id}
+                      onClick={() => setSearchPrompt(search.prompt)}
+                      className="w-full text-left p-3 bg-slate-700/30 rounded hover:bg-slate-700/50 transition"
+                    >
+                      <p className="text-sm text-emerald-300">{search.prompt}</p>
+                      <p className="text-xs text-slate-400 mt-1">{search.resultCount} signals</p>
+                    </button>
                   ))}
-                </CardContent>
+                </div>
               </Card>
-            </div>
+            )}
+          </TabsContent>
+
+          {/* Debate Arena Tab */}
+          <TabsContent value="debate" className="space-y-6 mt-6">
+            {currentResult?.debateRound && (
+              <Card className="bg-slate-800/50 border-emerald-500/20 p-6">
+                <h3 className="text-lg font-semibold text-emerald-400 mb-4">Multi-Model Debate</h3>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-4 bg-slate-700/30 rounded">
+                      <p className="text-sm text-slate-400">Consensus Score</p>
+                      <p className="text-3xl font-bold text-emerald-400">{currentResult.debateRound.consensusScore}%</p>
+                    </div>
+                    <div className="p-4 bg-slate-700/30 rounded">
+                      <p className="text-sm text-slate-400">Model Positions</p>
+                      <p className="text-3xl font-bold text-sapphire-400">{currentResult.debateRound.positions.length}</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    {currentResult.debateRound.positions.map((position) => (
+                      <div key={position.modelName} className="p-4 bg-slate-700/30 rounded border border-slate-600/50">
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="font-semibold text-emerald-300">{position.modelName}</h4>
+                          <Badge className="bg-sapphire-500/20 text-sapphire-300">{position.confidence}% confident</Badge>
+                        </div>
+                        <p className="text-sm text-slate-300">{position.position}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {currentResult.debateRound.conflictAreas.length > 0 && (
+                    <div className="p-4 bg-red-500/10 border border-red-500/20 rounded">
+                      <h4 className="font-semibold text-red-400 mb-2 flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4" />
+                        Areas of Disagreement
+                      </h4>
+                      <ul className="text-sm text-slate-300 space-y-1">
+                        {currentResult.debateRound.conflictAreas.map((area, i) => (
+                          <li key={i}>• {area}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              </Card>
+            )}
+          </TabsContent>
+
+          {/* Signal Feed Tab */}
+          <TabsContent value="signals" className="space-y-6 mt-6">
+            {signals.data && (
+              <Card className="bg-slate-800/50 border-emerald-500/20 p-6">
+                <h3 className="text-lg font-semibold text-emerald-400 mb-4">Latest Signals</h3>
+                <div className="space-y-3">
+                  {signals.data.signals.slice(0, 12).map((signal) => (
+                    <div key={signal.id} className="p-3 bg-slate-700/30 rounded border border-slate-600/50 hover:border-emerald-500/50 transition">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-emerald-300">{signal.title}</p>
+                          <p className="text-xs text-slate-400 mt-1">{signal.source}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <TrendingUp className="w-4 h-4 text-emerald-400" />
+                          <span className="text-sm font-semibold text-emerald-400">{signal.trendingScore}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            )}
+          </TabsContent>
+
+          {/* Search Memory Tab */}
+          <TabsContent value="memory" className="space-y-6 mt-6">
+            {searchMemory.data && (
+              <div className="space-y-4">
+                <Card className="bg-slate-800/50 border-emerald-500/20 p-6">
+                  <h3 className="text-lg font-semibold text-emerald-400 mb-4">Search Patterns</h3>
+                  <div className="space-y-2">
+                    {searchMemory.data.patterns.map((pattern, i) => (
+                      <Badge key={i} className="bg-sapphire-500/20 text-sapphire-300 border-sapphire-500/50">
+                        {pattern}
+                      </Badge>
+                    ))}
+                  </div>
+                </Card>
+
+                <Card className="bg-slate-800/50 border-emerald-500/20 p-6">
+                  <h3 className="text-lg font-semibold text-emerald-400 mb-4">Recent Topics</h3>
+                  <div className="space-y-2">
+                    {searchMemory.data.recentSearches.map((search, i) => (
+                      <div key={i} className="p-2 bg-slate-700/30 rounded">
+                        <p className="text-sm text-emerald-300">{search.topic}</p>
+                        <p className="text-xs text-slate-400">{search.searches} searches</p>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              </div>
+            )}
+          </TabsContent>
+
+          {/* Opportunity Map Tab */}
+          <TabsContent value="opportunities" className="space-y-6 mt-6">
+            {opportunities.data && (
+              <div className="space-y-4">
+                <Card className="bg-slate-800/50 border-emerald-500/20 p-6">
+                  <h3 className="text-lg font-semibold text-emerald-400 mb-4 flex items-center gap-2">
+                    <CheckCircle className="w-5 h-5" />
+                    Opportunities
+                  </h3>
+                  <div className="space-y-3">
+                    {opportunities.data.opportunities.map((opp, i) => (
+                      <div key={i} className="p-4 bg-slate-700/30 rounded border border-emerald-500/20">
+                        <h4 className="font-semibold text-emerald-300">{opp.title}</h4>
+                        <p className="text-sm text-slate-300 mt-2">{opp.description}</p>
+                        <div className="flex gap-2 mt-2">
+                          <Badge className="bg-emerald-500/20 text-emerald-300">{opp.timeframe}</Badge>
+                          <Badge className="bg-sapphire-500/20 text-sapphire-300">{opp.impact}</Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+
+                <Card className="bg-slate-800/50 border-emerald-500/20 p-6">
+                  <h3 className="text-lg font-semibold text-red-400 mb-4 flex items-center gap-2">
+                    <AlertCircle className="w-5 h-5" />
+                    Risks
+                  </h3>
+                  <div className="space-y-3">
+                    {opportunities.data.risks.map((risk, i) => (
+                      <div key={i} className="p-4 bg-slate-700/30 rounded border border-red-500/20">
+                        <h4 className="font-semibold text-red-300">{risk.title}</h4>
+                        <p className="text-sm text-slate-300 mt-2">{risk.description}</p>
+                        <div className="flex gap-2 mt-2">
+                          <Badge className="bg-red-500/20 text-red-300">{risk.likelihood}</Badge>
+                          <Badge className="bg-orange-500/20 text-orange-300">{risk.impact}</Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              </div>
+            )}
           </TabsContent>
         </Tabs>
-      </div>
+      </main>
     </div>
   );
 }
