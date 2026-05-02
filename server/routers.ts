@@ -94,24 +94,12 @@ export const appRouter = router({
       }),
 
     /**
-     * Get search history for current user
+     * Get search history for current user.
+     * No persistence backend is wired in this build; fail closed so callers
+     * cannot mistake fabricated history for real user state.
      */
-    getHistory: protectedProcedure.query(async () => {
-      // Mock implementation - would query database in real system
-      return [
-        {
-          id: "search-1",
-          prompt: "AI startup opportunities in 2024",
-          timestamp: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
-          resultCount: 45,
-        },
-        {
-          id: "search-2",
-          prompt: "Enterprise AI adoption trends",
-          timestamp: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
-          resultCount: 38,
-        },
-      ];
+    getHistory: protectedProcedure.query(async (): Promise<Array<{ id: string; prompt: string; timestamp: Date; resultCount: number }>> => {
+      throw new Error("SOURCE_UNVERIFIED: search history persistence is not wired (no DB-backed query implemented).");
     }),
 
     /**
@@ -125,8 +113,8 @@ export const appRouter = router({
           insights: z.string().optional(),
         })
       )
-      .mutation(async ({ input }) => {
-        return { success: true, memoryId: `memory-${Date.now()}` };
+      .mutation(async () => {
+        throw new Error("SOURCE_UNVERIFIED: search-to-memory persistence is not wired in this build.");
       }),
   }),
 
@@ -209,28 +197,8 @@ export const appRouter = router({
           evidenceIds: z.array(z.string()),
         })
       )
-      .mutation(async ({ input }) => {
-        // Mock evidence for debate
-        const mockEvidence = input.evidenceIds.map((id, index) => ({
-          signalId: id,
-          title: `Evidence ${index + 1}`,
-          source: "mock-source",
-          url: "https://example.com",
-          factors: {
-            sourceCredibility: 75 + Math.random() * 20,
-            recency: 60 + Math.random() * 40,
-            relevance: 70 + Math.random() * 30,
-            momentum: 50 + Math.random() * 50,
-            corroboration: 40 + Math.random() * 60,
-            authorityLevel: 65 + Math.random() * 35,
-          },
-          overallScore: 65 + Math.random() * 35,
-          scoreBreakdown: {},
-          reasoning: "Mock evidence",
-        }));
-
-        const debate = await orchestrateDebateRound(1, input.topic, mockEvidence);
-        return debate;
+      .mutation(async (_opts) => {
+        throw new Error("SOURCE_UNVERIFIED: standalone debate orchestration requires real scored evidence; lookup of evidenceIds against a persistence layer is not wired.");
       }),
   }),
 
@@ -245,19 +213,8 @@ export const appRouter = router({
           evidenceCount: z.number().optional(),
         })
       )
-      .query(({ input }) => {
-        // Mock brief generation
-        return {
-          title: `${input.topic}: Multi-Perspective Intelligence Brief`,
-          summary: `This brief analyzes "${input.topic}" through multiple data sources and debate models.`,
-          keyFindings: [
-            { statement: "Market momentum is strong", confidence: 85 },
-            { statement: "Regulatory landscape is evolving", confidence: 72 },
-            { statement: "Competitive intensity is increasing", confidence: 78 },
-          ],
-          confidenceScore: 78,
-          sourceCount: input.evidenceCount || 20,
-        };
+      .query(({ input: _input }) => {
+        throw new Error("SOURCE_UNVERIFIED: standalone brief generation requires real evidence and debate inputs; not wired to a persisted analysis. Use search.executeSearch which derives the brief from live signals.");
       }),
   }),
 
@@ -291,15 +248,8 @@ export const appRouter = router({
    * Search memory procedures
    */
   memory: router({
-    getSearchMemory: protectedProcedure.query(async ({ ctx }) => {
-      return {
-        recentSearches: [
-          { topic: "AI opportunities", searches: 5, lastAccessed: new Date() },
-          { topic: "Startup trends", searches: 3, lastAccessed: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) },
-        ],
-        patterns: ["AI/ML focus", "Early-stage companies", "Market analysis"],
-        insights: "User frequently searches for emerging AI opportunities and startup ecosystems",
-      };
+    getSearchMemory: protectedProcedure.query(async (): Promise<{ recentSearches: Array<{ topic: string; searches: number; lastAccessed: Date }>; patterns: string[]; insights: string }> => {
+      throw new Error("SOURCE_UNVERIFIED: search memory has no persistence layer wired in this build.");
     }),
 
     saveMemory: protectedProcedure
@@ -310,8 +260,8 @@ export const appRouter = router({
           insights: z.string().optional(),
         })
       )
-      .mutation(async ({ ctx, input }) => {
-        return { success: true, memoryId: `mem-${Date.now()}` };
+      .mutation(async () => {
+        throw new Error("SOURCE_UNVERIFIED: search memory persistence is not wired (no DB-backed write implemented).");
       }),
   }),
 
@@ -325,31 +275,11 @@ export const appRouter = router({
           briefId: z.string().optional(),
         })
       )
-      .query(({ input }) => {
-        return {
-          opportunities: [
-            {
-              title: "First-Mover Advantage",
-              description: "Emerging market signals indicate early adoption opportunities",
-              timeframe: "short-term",
-              impact: "transformative",
-            },
-            {
-              title: "Strategic Partnerships",
-              description: "Multiple signals suggest partnership opportunities",
-              timeframe: "medium-term",
-              impact: "significant",
-            },
-          ],
-          risks: [
-            {
-              title: "Market Uncertainty",
-              description: "Some signals show conflicting trends",
-              likelihood: "medium",
-              impact: "high",
-            },
-          ],
-        };
+      .query(({ input: _input }): {
+        opportunities: Array<{ title: string; description: string; timeframe: string; impact: string }>;
+        risks: Array<{ title: string; description: string; likelihood: string; impact: string }>;
+      } => {
+        throw new Error("SOURCE_UNVERIFIED: opportunity mapping requires a real intelligence brief; not wired to a persisted briefId lookup.");
       }),
   }),
 });

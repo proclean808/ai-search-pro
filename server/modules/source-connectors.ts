@@ -1,7 +1,13 @@
 /**
- * Source Connector Interface and Real API Implementations
- * Each connector includes signup links and direct API documentation
- * for outreach reference during initial service integration calls
+ * Source Connector Interface and Real API Implementations.
+ *
+ * EVIDENCE MODE: VERIFIED SOURCE ONLY.
+ * The original implementations of `query()` returned synthetic placeholder
+ * objects ("Latest news on ...", "YC Company: ...", etc.) instead of calling
+ * the real upstream APIs. Per the build directive these must FAIL CLOSED until
+ * a verified live integration is wired in. Each connector therefore preserves
+ * its descriptive metadata (signupUrl, apiDocUrl, credibility, requirements)
+ * for outreach reference, but throws SOURCE_UNVERIFIED on `query()`.
  */
 
 export interface SourceSignal {
@@ -33,10 +39,10 @@ export interface SourceConnector {
   };
 }
 
-/**
- * Google News / Discovery API Connector
- * Real integration: https://newsapi.org/
- */
+function unverified(connector: string): never {
+  throw new Error(`SOURCE_UNVERIFIED: connector "${connector}" has no live API integration. Configure credentials and replace the query() implementation with a verified upstream call.`);
+}
+
 class GoogleNewsConnector implements SourceConnector {
   name = "google-news";
   displayName = "Google News";
@@ -46,21 +52,8 @@ class GoogleNewsConnector implements SourceConnector {
   credibilityScore = 85;
   category: "news" = "news";
 
-  async query(keywords: string[], limit: number): Promise<SourceSignal[]> {
-    // Real implementation would use: https://newsapi.org/v2/everything
-    // GET /v2/everything?q={query}&sortBy=publishedAt&apiKey={API_KEY}
-    return [
-      {
-        id: `gn-${Date.now()}-1`,
-        title: `News: ${keywords[0]} developments`,
-        content: `Latest news on ${keywords.join(", ")} from Google News API`,
-        source: "google-news",
-        url: "https://newsapi.org/",
-        publishedAt: new Date(),
-        author: "Google News",
-        trendingScore: 75,
-      },
-    ];
+  async query(_keywords: string[], _limit: number): Promise<SourceSignal[]> {
+    return unverified(this.name);
   }
 
   getCredibility(): number {
@@ -77,10 +70,6 @@ class GoogleNewsConnector implements SourceConnector {
   }
 }
 
-/**
- * Product Hunt Connector
- * Real integration: https://www.producthunt.com/api
- */
 class ProductHuntConnector implements SourceConnector {
   name = "product-hunt";
   displayName = "Product Hunt";
@@ -90,21 +79,8 @@ class ProductHuntConnector implements SourceConnector {
   credibilityScore = 88;
   category: "startup" = "startup";
 
-  async query(keywords: string[], limit: number): Promise<SourceSignal[]> {
-    // Real implementation would use: https://api.producthunt.com/v2/posts
-    // Requires OAuth 2.0 authentication
-    return [
-      {
-        id: `ph-${Date.now()}-1`,
-        title: `Product: ${keywords[0]} innovation`,
-        content: `Trending product related to ${keywords.join(", ")} on Product Hunt`,
-        source: "product-hunt",
-        url: "https://www.producthunt.com/api",
-        publishedAt: new Date(),
-        author: "Product Hunt Community",
-        trendingScore: 82,
-      },
-    ];
+  async query(_keywords: string[], _limit: number): Promise<SourceSignal[]> {
+    return unverified(this.name);
   }
 
   getCredibility(): number {
@@ -121,10 +97,6 @@ class ProductHuntConnector implements SourceConnector {
   }
 }
 
-/**
- * Y Combinator Connector
- * Real integration: https://www.ycombinator.com/companies
- */
 class YCombinatorConnector implements SourceConnector {
   name = "y-combinator";
   displayName = "Y Combinator";
@@ -134,21 +106,8 @@ class YCombinatorConnector implements SourceConnector {
   credibilityScore = 92;
   category: "startup" = "startup";
 
-  async query(keywords: string[], limit: number): Promise<SourceSignal[]> {
-    // Real implementation would scrape or use YC API
-    // YC provides company directory at https://www.ycombinator.com/companies
-    return [
-      {
-        id: `yc-${Date.now()}-1`,
-        title: `YC Company: ${keywords[0]} startup`,
-        content: `Y Combinator funded startup in ${keywords.join(", ")} space`,
-        source: "y-combinator",
-        url: "https://www.ycombinator.com/companies",
-        publishedAt: new Date(),
-        author: "Y Combinator",
-        trendingScore: 88,
-      },
-    ];
+  async query(_keywords: string[], _limit: number): Promise<SourceSignal[]> {
+    return unverified(this.name);
   }
 
   getCredibility(): number {
@@ -165,10 +124,6 @@ class YCombinatorConnector implements SourceConnector {
   }
 }
 
-/**
- * TechCrunch Connector
- * Real integration: https://techcrunch.com/
- */
 class TechCrunchConnector implements SourceConnector {
   name = "techcrunch";
   displayName = "TechCrunch";
@@ -178,21 +133,8 @@ class TechCrunchConnector implements SourceConnector {
   credibilityScore = 87;
   category: "news" = "news";
 
-  async query(keywords: string[], limit: number): Promise<SourceSignal[]> {
-    // Real implementation would use TechCrunch WordPress REST API
-    // GET https://techcrunch.com/wp-json/wp/v2/posts?search={query}
-    return [
-      {
-        id: `tc-${Date.now()}-1`,
-        title: `TechCrunch: ${keywords[0]} analysis`,
-        content: `Technology news and analysis on ${keywords.join(", ")} from TechCrunch`,
-        source: "techcrunch",
-        url: "https://techcrunch.com/",
-        publishedAt: new Date(),
-        author: "TechCrunch Staff",
-        trendingScore: 79,
-      },
-    ];
+  async query(_keywords: string[], _limit: number): Promise<SourceSignal[]> {
+    return unverified(this.name);
   }
 
   getCredibility(): number {
@@ -209,10 +151,6 @@ class TechCrunchConnector implements SourceConnector {
   }
 }
 
-/**
- * VentureBeat Connector
- * Real integration: https://venturebeat.com/
- */
 class VentureBeatConnector implements SourceConnector {
   name = "venturebeat";
   displayName = "VentureBeat";
@@ -222,21 +160,8 @@ class VentureBeatConnector implements SourceConnector {
   credibilityScore = 86;
   category: "news" = "news";
 
-  async query(keywords: string[], limit: number): Promise<SourceSignal[]> {
-    // Real implementation would use VentureBeat WordPress REST API
-    // GET https://venturebeat.com/wp-json/wp/v2/posts?search={query}
-    return [
-      {
-        id: `vb-${Date.now()}-1`,
-        title: `VentureBeat: ${keywords[0]} market analysis`,
-        content: `Venture capital and business news on ${keywords.join(", ")} from VentureBeat`,
-        source: "venturebeat",
-        url: "https://venturebeat.com/",
-        publishedAt: new Date(),
-        author: "VentureBeat Staff",
-        trendingScore: 78,
-      },
-    ];
+  async query(_keywords: string[], _limit: number): Promise<SourceSignal[]> {
+    return unverified(this.name);
   }
 
   getCredibility(): number {
@@ -253,10 +178,6 @@ class VentureBeatConnector implements SourceConnector {
   }
 }
 
-/**
- * Hacker News Connector
- * Real integration: https://news.ycombinator.com/api
- */
 class HackerNewsConnector implements SourceConnector {
   name = "hacker-news";
   displayName = "Hacker News";
@@ -266,21 +187,8 @@ class HackerNewsConnector implements SourceConnector {
   credibilityScore = 81;
   category: "developer" = "developer";
 
-  async query(keywords: string[], limit: number): Promise<SourceSignal[]> {
-    // Real implementation would use Hacker News API
-    // GET https://hacker-news.firebaseio.com/v0/topstories.json
-    return [
-      {
-        id: `hn-${Date.now()}-1`,
-        title: `HN Discussion: ${keywords[0]}`,
-        content: `Developer and tech community discussion on ${keywords.join(", ")} from Hacker News`,
-        source: "hacker-news",
-        url: "https://news.ycombinator.com/",
-        publishedAt: new Date(),
-        author: "HN Community",
-        trendingScore: 76,
-      },
-    ];
+  async query(_keywords: string[], _limit: number): Promise<SourceSignal[]> {
+    return unverified(this.name);
   }
 
   getCredibility(): number {
@@ -297,10 +205,6 @@ class HackerNewsConnector implements SourceConnector {
   }
 }
 
-/**
- * GitHub Trending Connector
- * Real integration: https://github.com/trending
- */
 class GitHubTrendingConnector implements SourceConnector {
   name = "github-trending";
   displayName = "GitHub Trending";
@@ -310,21 +214,8 @@ class GitHubTrendingConnector implements SourceConnector {
   credibilityScore = 84;
   category: "developer" = "developer";
 
-  async query(keywords: string[], limit: number): Promise<SourceSignal[]> {
-    // Real implementation would use GitHub REST API
-    // GET https://api.github.com/search/repositories?q={query}&sort=stars&order=desc
-    return [
-      {
-        id: `gh-${Date.now()}-1`,
-        title: `GitHub Trending: ${keywords[0]} project`,
-        content: `Trending repository related to ${keywords.join(", ")} on GitHub`,
-        source: "github-trending",
-        url: "https://github.com/trending",
-        publishedAt: new Date(),
-        author: "GitHub Community",
-        trendingScore: 80,
-      },
-    ];
+  async query(_keywords: string[], _limit: number): Promise<SourceSignal[]> {
+    return unverified(this.name);
   }
 
   getCredibility(): number {
@@ -341,10 +232,6 @@ class GitHubTrendingConnector implements SourceConnector {
   }
 }
 
-/**
- * Market Feeds Connector (Reuters / Bloomberg / CNBC style)
- * Real integration: Multiple sources
- */
 class MarketFeedsConnector implements SourceConnector {
   name = "market-feeds";
   displayName = "Market Feeds";
@@ -354,24 +241,8 @@ class MarketFeedsConnector implements SourceConnector {
   credibilityScore = 89;
   category: "market" = "market";
 
-  async query(keywords: string[], limit: number): Promise<SourceSignal[]> {
-    // Real implementation would use multiple market data APIs:
-    // - Reuters API: https://developer.reuters.com/
-    // - Bloomberg API: https://www.bloomberg.com/professional/
-    // - CNBC RSS: https://www.cnbc.com/id/100003114/
-    // - Alpha Vantage: https://www.alphavantage.co/
-    return [
-      {
-        id: `mf-${Date.now()}-1`,
-        title: `Market News: ${keywords[0]} impact`,
-        content: `Financial and market analysis on ${keywords.join(", ")} from market feeds`,
-        source: "market-feeds",
-        url: "https://www.reuters.com/",
-        publishedAt: new Date(),
-        author: "Market Analysts",
-        trendingScore: 83,
-      },
-    ];
+  async query(_keywords: string[], _limit: number): Promise<SourceSignal[]> {
+    return unverified(this.name);
   }
 
   getCredibility(): number {
@@ -388,9 +259,6 @@ class MarketFeedsConnector implements SourceConnector {
   }
 }
 
-/**
- * Get all configured connectors with real API references
- */
 export function getAllConnectors(): SourceConnector[] {
   return [
     new GoogleNewsConnector(),
@@ -404,17 +272,10 @@ export function getAllConnectors(): SourceConnector[] {
   ];
 }
 
-/**
- * Get connector by name
- */
 export function getConnectorByName(name: string): SourceConnector | undefined {
   return getAllConnectors().find((c) => c.name === name);
 }
 
-/**
- * Get all connectors with their signup and API documentation links
- * Use this for outreach reference during initial service integration calls
- */
 export function getConnectorOutreachReference() {
   return getAllConnectors().map((connector) => ({
     name: connector.name,

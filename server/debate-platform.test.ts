@@ -496,15 +496,13 @@ describe("Source Connectors Module", () => {
     expect(sourceNames).toContain("market-feeds");
   });
 
-  it("should return mock signals from connectors", async () => {
+  it("should fail closed (SOURCE_UNVERIFIED) when connectors lack a live API integration", async () => {
     const connectors = getAllConnectors();
     const googleNews = connectors.find((c) => c.name === "google-news");
+    expect(googleNews).toBeDefined();
 
     if (googleNews) {
-      const signals = await googleNews.query(["ai", "startup"], 10);
-      expect(signals.length).toBeGreaterThan(0);
-      expect(signals[0].title).toBeDefined();
-      expect(signals[0].source).toBe("google-news");
+      await expect(googleNews.query(["ai", "startup"], 10)).rejects.toThrow(/SOURCE_UNVERIFIED/);
     }
   });
 
@@ -520,54 +518,42 @@ describe("Source Connectors Module", () => {
 });
 
 describe("End-to-End Debate-Driven Search Flow", () => {
-  it("should execute complete search flow from query to brief", async () => {
-    // Step 1: Expand query
+  // The deterministic stages (expand, route, score, debate, brief) still run.
+  // Live signal acquisition fails closed until real connectors are wired.
+  it("expands and routes a query, then surfaces SOURCE_UNVERIFIED when fetching live signals", async () => {
     const expanded = expandQuery("AI startup opportunities in 2024");
     expect(expanded.vectors.length).toBeGreaterThan(0);
 
-    // Step 2: Route query
     const routing = routeQuery(expanded);
     expect(routing.selectedSources.length).toBeGreaterThanOrEqual(3);
 
-    // Step 3: Fetch signals (mock)
     const connectors = getAllConnectors();
-    let allSignals: any[] = [];
-    for (const route of routing.selectedSources.slice(0, 2)) {
-      const connector = connectors.find((c) => c.name === route.sourceName);
-      if (connector) {
-        const signals = await connector.query(
+    const firstRoute = routing.selectedSources[0];
+    const connector = connectors.find((c) => c.name === firstRoute.sourceName);
+    expect(connector).toBeDefined();
+    if (connector) {
+      await expect(
+        connector.query(
           expanded.vectors.map((v) => v.keyword),
           5
-        );
-        allSignals.push(...signals);
-      }
+        )
+      ).rejects.toThrow(/SOURCE_UNVERIFIED/);
     }
-    expect(allSignals.length).toBeGreaterThan(0);
+  });
 
-    // Step 4: Score evidence
-    const scoredEvidence = allSignals.map((signal) => {
-      const relevance = calculateRelevance(signal.title, signal.content, expanded.vectors);
-      return scoreEvidence(
-        signal.id,
-        signal.title,
-        signal.source,
-        signal.url,
-        signal.publishedAt,
-        signal.author || null,
-        relevance,
-        signal.trendingScore,
-        0
-      );
-    });
-    expect(scoredEvidence.length).toBeGreaterThan(0);
+  it("runs the deterministic debate + brief stages on supplied evidence", async () => {
+    const evidence = [
+      scoreEvidence("e1", "Signal one", "google-news", "https://example.test/1", new Date(), "author", 80, 70, 2),
+      scoreEvidence("e2", "Signal two", "y-combinator", "https://example.test/2", new Date(), "author", 75, 65, 1),
+      scoreEvidence("e3", "Signal three", "techcrunch", "https://example.test/3", new Date(), "author", 70, 60, 0),
+    ];
+    expect(calculateRelevance("Signal one", "body", expandQuery("topic").vectors)).toBeGreaterThanOrEqual(0);
 
-    // Step 5: Orchestrate debate
-    const debate = await orchestrateDebateRound(1, "AI startup opportunities", scoredEvidence.slice(0, 5));
+    const debate = await orchestrateDebateRound(1, "AI startup opportunities", evidence);
     expect(debate.positions.length).toBe(5);
     expect(debate.consensusScore).toBeGreaterThanOrEqual(0);
 
-    // Step 6: Generate brief
-    const brief = generateIntelligenceBrief("AI startup opportunities", scoredEvidence.slice(0, 5), [debate]);
+    const brief = generateIntelligenceBrief("AI startup opportunities", evidence, [debate]);
     expect(brief.title).toBeDefined();
     expect(brief.keyFindings.length).toBeGreaterThan(0);
     expect(brief.confidenceScore).toBeGreaterThanOrEqual(0);

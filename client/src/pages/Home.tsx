@@ -102,6 +102,15 @@ export default function Home() {
                     )}
                   </Button>
                 </div>
+                {executeSearch.error && (
+                  <div className="mt-2 p-3 rounded border border-red-500/40 bg-red-500/10 text-sm text-red-300 flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <p className="font-semibold">Search failed</p>
+                      <p className="text-red-200/80">{executeSearch.error.message}</p>
+                    </div>
+                  </div>
+                )}
               </div>
             </Card>
 
