@@ -142,3 +142,54 @@ export const debateAgents = mysqlTable("debate_agents", {
 
 export type DebateAgent = typeof debateAgents.$inferSelect;
 export type InsertDebateAgent = typeof debateAgents.$inferInsert;
+
+/**
+ * API Credentials - stores encrypted API keys for external services
+ */
+export const apiCredentials = mysqlTable("api_credentials", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  serviceName: varchar("service_name", { length: 128 }).notNull(), // google-news, product-hunt, eleven-labs, etc.
+  credentialType: varchar("credential_type", { length: 64 }).notNull(), // api_key, oauth_token, etc.
+  encryptedValue: text("encrypted_value").notNull(), // Encrypted credential
+  isActive: boolean("is_active").default(true).notNull(),
+  lastUsedAt: timestamp("last_used_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ApiCredential = typeof apiCredentials.$inferSelect;
+export type InsertApiCredential = typeof apiCredentials.$inferInsert;
+
+/**
+ * Conversation sessions - tracks 11Labs conversation history
+ */
+export const conversationSessions = mysqlTable("conversation_sessions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id").notNull(),
+  sessionId: varchar("session_id", { length: 128 }).notNull().unique(),
+  searchSessionId: int("search_session_id"),
+  messageCount: int("message_count").default(0).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ConversationSession = typeof conversationSessions.$inferSelect;
+export type InsertConversationSession = typeof conversationSessions.$inferInsert;
+
+/**
+ * Conversation messages - stores individual messages in conversation sessions
+ */
+export const conversationMessages = mysqlTable("conversation_messages", {
+  id: int("id").autoincrement().primaryKey(),
+  sessionId: int("session_id").notNull(),
+  role: mysqlEnum("role", ["user", "assistant"]).notNull(),
+  content: text("content").notNull(),
+  voiceId: varchar("voice_id", { length: 128 }),
+  audioUrl: varchar("audio_url", { length: 2048 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export type ConversationMessage = typeof conversationMessages.$inferSelect;
+export type InsertConversationMessage = typeof conversationMessages.$inferInsert;

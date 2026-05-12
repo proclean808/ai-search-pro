@@ -1,32 +1,57 @@
-# Debate Intelligence Platform - REAL DATA REBUILD
+# Debate Intelligence Platform - 11Labs & API Integration
 
-## CRITICAL: Remove All Mock Data - Implement Real APIs
+## Phase 1: 11Labs Conversational AI Integration
+- [ ] Install 11Labs SDK and dependencies
+- [ ] Create 11Labs embedded conversation component
+- [ ] Integrate high-rate native conversation for search queries
+- [ ] Add voice input/output capabilities
+- [ ] Implement conversation history tracking
 
-### Phase 1: Real Hacker News Integration
-- [ ] Strip mock signal generators
-- [ ] Implement real HN API calls
-- [ ] Fetch real top stories
-- [ ] Verify signals flow through debate system with actual data
+## Phase 2: API Credential Management
+- [ ] Build credentials management UI page
+- [ ] Create secure credential storage in database
+- [ ] Add Google News API key management
+- [ ] Add Product Hunt API key management
+- [ ] Add TechCrunch API key management
+- [ ] Add VentureBeat API key management
+- [ ] Add Y Combinator API key management
+- [ ] Add credential validation and testing
 
-### Phase 2: Verify Real Data Flow
-- [ ] Run search query with real HN signals
-- [ ] Confirm debate positions based on real evidence
-- [ ] Validate intelligence brief contains real findings
+## Phase 3: Source Connector Updates
+- [ ] Update Google News connector to use provided API key
+- [ ] Update Product Hunt connector with real API
+- [ ] Update TechCrunch connector with real API
+- [ ] Update VentureBeat connector with real API
+- [ ] Update Y Combinator connector with real API
+- [ ] Test all connectors with live data
 
-### Phase 3: Add Remaining Real APIs
-- [ ] Google News API
-- [ ] Product Hunt API
-- [ ] GitHub Trending
-- [ ] TechCrunch RSS
-- [ ] VentureBeat RSS
-- [ ] Y Combinator directory
-- [ ] Market feeds
+## Phase 4: Debate Arena UI
+- [ ] Build Debate Arena page layout
+- [ ] Display real-time model positions (Analyst, Skeptic, Optimist, Pragmatist, Visionary)
+- [ ] Show consensus scoring visualization
+- [ ] Display conflict areas and synthesis
+- [ ] Add debate round navigation
 
-### Phase 4: End-to-End Testing
-- [ ] Multi-source real signal queries
-- [ ] Debate accuracy validation
-- [ ] Source attribution verification
+## Phase 5: Search Memory & Opportunity Map
+- [ ] Build Search Memory page with persistent history
+- [ ] Implement Opportunity Map with strategic findings
+- [ ] Add Signal Feed page
+- [ ] Create cross-search analysis
 
-### Phase 5: Production Deployment
-- [ ] Deploy with live APIs
-- [ ] Monitor and verify real data flow
+## Phase 6: Testing & Deployment
+- [ ] End-to-end testing with live APIs
+- [ ] Performance optimization
+- [ ] Error handling and recovery
+- [ ] Create final checkpoint
+
+## Completed Features
+- [x] Query expander module
+- [x] Evidence scorer with deterministic weights
+- [x] Source router module
+- [x] Debate orchestrator with 5 model types
+- [x] Consensus engine
+- [x] Real API connectors (Hacker News, GitHub Trending)
+- [x] Database schema for search sessions, evidence, debates
+- [x] Backend tRPC procedures
+- [x] Search Console UI
+- [x] All 32 tests passing

@@ -43,7 +43,7 @@ class HackerNewsConnector implements SourceConnector {
   signupUrl = "https://news.ycombinator.com/";
   apiDocUrl = "https://github.com/HackerNews/API";
   credibilityScore = 81;
-  category: "developer" = "developer";
+  category: "developer" | "news" | "startup" | "market" = "developer";
 
   private async fetchStoryDetails(storyId: number): Promise<any> {
     try {
@@ -132,7 +132,7 @@ class GitHubTrendingConnector implements SourceConnector {
   signupUrl = "https://github.com/trending";
   apiDocUrl = "https://docs.github.com/en/rest";
   credibilityScore = 84;
-  category: "developer" = "developer";
+  category: "developer" | "news" | "startup" | "market" = "developer";
 
   async query(keywords: string[], limit: number): Promise<SourceSignal[]> {
     try {
